@@ -400,6 +400,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         }
 
         address operatorAddress = _bep410MsgSender();
+        _checkNotInBlackList(operatorAddress);
         Validator storage valInfo = _validators[operatorAddress];
         if (valInfo.updateTime + BREATHE_BLOCK_INTERVAL > block.timestamp) revert UpdateTooFrequently();
 
@@ -418,6 +419,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         uint64 commissionRate
     ) external whenNotPaused notInBlackList validatorExist(_bep410MsgSender()) {
         address operatorAddress = _bep410MsgSender();
+        _checkNotInBlackList(operatorAddress);
         Validator storage valInfo = _validators[operatorAddress];
         if (valInfo.updateTime + BREATHE_BLOCK_INTERVAL > block.timestamp) revert UpdateTooFrequently();
 
@@ -441,6 +443,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         Description memory description
     ) external whenNotPaused notInBlackList validatorExist(_bep410MsgSender()) {
         address operatorAddress = _bep410MsgSender();
+        _checkNotInBlackList(operatorAddress);
         Validator storage valInfo = _validators[operatorAddress];
         if (valInfo.updateTime + BREATHE_BLOCK_INTERVAL > block.timestamp) revert UpdateTooFrequently();
 
@@ -461,6 +464,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
     ) external whenNotPaused notInBlackList validatorExist(_bep410MsgSender()) {
         // proof-of-possession verify
         address operatorAddress = _bep410MsgSender();
+        _checkNotInBlackList(operatorAddress);
         if (!_checkVoteAddress(operatorAddress, newVoteAddress, blsProof)) revert InvalidVoteAddress();
         if (voteToOperator[newVoteAddress] != address(0)) {
             revert DuplicateVoteAddress();
@@ -483,6 +487,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
     function unjail(
         address operatorAddress
     ) external whenNotPaused notInBlackList validatorExist(operatorAddress) {
+        _checkNotInBlackList(operatorAddress);
         Validator storage valInfo = _validators[operatorAddress];
         if (!valInfo.jailed) revert ValidatorNotJailed();
 
@@ -1057,6 +1062,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         }
 
         address operatorAddress = _bep563MsgSender();
+        _checkNotInBlackList(operatorAddress);
         bytes32[] storage existingNodeIDs = validatorNodeIDs[operatorAddress];
         uint256 currentLength = existingNodeIDs.length;
 
@@ -1100,6 +1106,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         bytes32[] calldata targetNodeIDs
     ) external whenNotPaused notInBlackList validatorExist(_bep563MsgSender()) {
         address validator = _bep563MsgSender();
+        _checkNotInBlackList(validator);
         bytes32[] storage nodeIDs = validatorNodeIDs[validator];
         uint256 length = nodeIDs.length;
 
@@ -1272,6 +1279,10 @@ contract StakeHub is SystemV2, Initializable, Protectable {
 
             emit ValidatorJailed(valInfo.operatorAddress);
         }
+    }
+
+    function _checkNotInBlackList(address account) internal view {
+        if (blackList[account]) revert InBlackList();
     }
 
     function _claim(address operatorAddress, uint256 requestNumber) internal validatorExist(operatorAddress) {
