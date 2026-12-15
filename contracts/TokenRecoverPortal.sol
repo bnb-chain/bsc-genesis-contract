@@ -111,7 +111,7 @@ contract TokenRecoverPortal is SystemV2, Initializable, ReentrancyGuardUpgradeab
         bytes calldata ownerSignature,
         bytes calldata approvalSignature,
         bytes32[] calldata merkleProof
-    ) external merkelRootReady approvalAddressInit whenNotPaused nonReentrant {
+    ) external merkelRootReady approvalAddressInit whenNotPaused notInBlackList nonReentrant {
         // Recover the owner address and check signature.
         bytes memory ownerAddr =
             _verifySecp256k1Sig(ownerPubKey, ownerSignature, _tmSignatureHash(tokenSymbol, amount, msg.sender));

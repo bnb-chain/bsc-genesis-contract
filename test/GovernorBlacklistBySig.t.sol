@@ -110,4 +110,42 @@ contract GovernorBlacklistBySigTest is Deployer {
 
         assertTrue(governor.hasVoted(proposalId, voter), "clean voter's relayed vote should be recorded");
     }
+
+    function testBlacklistedAndPausedCannotCancelProposal() public {
+        (address validator,,,) = _createValidator(2000 ether);
+        address proposer = _getNextUserAddress();
+        vm.deal(proposer, 20_000_000 ether);
+        vm.startPrank(proposer);
+        stakeHub.delegate{ value: 10_000_000 ether }(validator, false);
+        govToken.delegate(proposer);
+        vm.stopPrank();
+
+        _updateParamByGovHub("votingDelay", abi.encode(uint256(10)), address(governor));
+
+        address[] memory targets = new address[](1);
+        targets[0] = GOV_HUB_ADDR;
+        uint256[] memory values = new uint256[](1);
+        bytes[] memory calldatas = new bytes[](1);
+        string memory description = "cancel-blacklist-pause regression";
+
+        vm.roll(block.number + 1);
+        vm.prank(proposer);
+        uint256 proposalId = governor.propose(targets, values, calldatas, description);
+
+        vm.prank(GOVERNOR_PROTECTOR);
+        governor.addToBlackList(proposer);
+
+        vm.prank(proposer);
+        vm.expectRevert(BSCGovernor.InBlackList.selector);
+        governor.cancel(targets, values, calldatas, keccak256(bytes(description)));
+
+        vm.prank(GOVERNOR_PROTECTOR);
+        governor.removeFromBlackList(proposer);
+        vm.prank(GOVERNOR_PROTECTOR);
+        governor.pause();
+
+        vm.prank(proposer);
+        vm.expectRevert(BSCGovernor.AlreadyPaused.selector);
+        governor.cancel(proposalId);
+    }
 }
