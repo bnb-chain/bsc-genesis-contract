@@ -306,6 +306,9 @@ contract StakeHub is SystemV2, Initializable, Protectable {
     ) external validatorExist(msg.sender) whenNotPaused notInBlackList {
         if (agentToOperator[newAgent] != address(0)) revert InvalidAgent();
         if (_validatorSet.contains(newAgent)) revert InvalidAgent();
+        if (consensusToOperator[newAgent] != address(0) && consensusToOperator[newAgent] != msg.sender) {
+            revert InvalidAgent();
+        }
 
         address operatorAddress = msg.sender;
         address oldAgent = _validators[operatorAddress].agent;
@@ -342,6 +345,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         address operatorAddress = msg.sender;
         if (_validatorSet.contains(operatorAddress)) revert ValidatorExisted();
         if (agentToOperator[operatorAddress] != address(0)) revert InvalidValidator();
+        if (consensusToOperator[operatorAddress] != address(0)) revert InvalidValidator();
 
         if (consensusToOperator[consensusAddress] != address(0)) {
             revert DuplicateConsensusAddress();
@@ -356,6 +360,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         if (delegation < minSelfDelegationBNB) revert SelfDelegationNotEnough();
 
         if (consensusAddress == address(0)) revert InvalidConsensusAddress();
+        _checkConsensusAddressNotTakenByOthers(consensusAddress, operatorAddress);
         if (
             commission.maxRate > 5_000 || commission.rate > commission.maxRate
                 || commission.maxChangeRate > commission.maxRate
@@ -400,6 +405,7 @@ contract StakeHub is SystemV2, Initializable, Protectable {
         }
 
         address operatorAddress = _bep410MsgSender();
+        _checkConsensusAddressNotTakenByOthers(newConsensusAddress, operatorAddress);
         Validator storage valInfo = _validators[operatorAddress];
         if (valInfo.updateTime + BREATHE_BLOCK_INTERVAL > block.timestamp) revert UpdateTooFrequently();
 
@@ -1271,6 +1277,21 @@ contract StakeHub is SystemV2, Initializable, Protectable {
             numOfJailed += 1;
 
             emit ValidatorJailed(valInfo.operatorAddress);
+        }
+    }
+
+    function _checkConsensusAddressNotTakenByOthers(
+        address consensusAddress,
+        address operatorAddress
+    ) internal view {
+        if (
+            (_validatorSet.contains(consensusAddress) && consensusAddress != operatorAddress)
+                || (
+                    agentToOperator[consensusAddress] != address(0)
+                        && agentToOperator[consensusAddress] != operatorAddress
+                )
+        ) {
+            revert InvalidConsensusAddress();
         }
     }
 
