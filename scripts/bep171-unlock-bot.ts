@@ -5,19 +5,16 @@ const log = console.log;
 
 const TOKEN_HUB = '0x0000000000000000000000000000000000001004'
 const unlockReceiver = process.env.UNLOCK_RECEIVER as string;
-const operatorPrivateKey = process.env.OPERATOR_PRIVATE_KEY as string;
 
 const BSC_RPC_URL = "https://bsc-dataseed2.ninicoin.io";
 const provider = new ethers.JsonRpcProvider(BSC_RPC_URL);
-
-const wallet = new ethers.Wallet(operatorPrivateKey, provider)
 
 // TokenHub
 const abiTokenHub = [
     "function withdrawUnlockedToken(address tokenAddress, address recipient) external",
 ];
 
-const work = async () => {
+const work = async (wallet: ethers.Wallet) => {
     log('start work', wallet.address)
     const tokenHub = new ethers.Contract(TOKEN_HUB, abiTokenHub, wallet)
 
@@ -39,7 +36,20 @@ const sleep = async (seconds: number) => {
 };
 
 const main = async () => {
-    await work();
+    const operatorPrivateKey = process.env.OPERATOR_PRIVATE_KEY;
+    if (!operatorPrivateKey) {
+        throw new Error("OPERATOR_PRIVATE_KEY is required");
+    }
+
+    let wallet: ethers.Wallet;
+    try {
+        wallet = new ethers.Wallet(operatorPrivateKey, provider);
+    } catch {
+        // Wallet construction errors can contain the original input.
+        throw new Error("OPERATOR_PRIVATE_KEY is invalid");
+    }
+
+    await work(wallet);
 };
 
 main()
