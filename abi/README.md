@@ -19,4 +19,7 @@
 | GovToken              | 0x0000000000000000000000000000000000002005 | [govtoken](govtoken.abi)                           |
 | BSCTimelock           | 0x0000000000000000000000000000000000002006 | [bsctimelock](bsctimelock.abi)                     |
 | PaymentLane           | 0x0000000000000000000000000000000000002007 | [paymentlane](paymentlane.abi)                     |
+| QuietModeController   | 0x0000000000000000000000000000000000002009 | [quietmodecontroller](quietmodecontroller.abi)     |
 | TokenRecoverPortal    | 0x0000000000000000000000000000000000003000 | [tokenrecoverportal](tokenrecoverportal.abi)                     |
+
+BEP-745 proposes the QuietModeController address shown above. Governance appoints a separately deployed [QuietModeMultisig](quietmodemultisig.abi) wallet.

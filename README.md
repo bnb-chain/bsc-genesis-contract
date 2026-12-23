@@ -38,6 +38,26 @@ Run forge test:
 forge test --fork-url ${archive_node_rpc}
 ```
 
+## BEP-745 Emergency Quiet Mode
+
+[QuietModeController](contracts/QuietModeController.sol) records standing validator authorizations
+and holds the burn reserve. Parlia checks for a strict majority of active validators at activation
+and enforces the pause on ordinary transactions. This draft leaves genesis allocations unchanged.
+
+The controller checks the exact runtime code of the appointed `QuietModeMultisig`. Build both
+artifacts together with Solidity 0.8.28, the repository's 200 optimizer runs, Paris EVM and no
+CBOR metadata. Use the controller runtime and wallet creation code from `out/quietmode`.
+
+```sh
+forge test --match-path test/QuietMode.t.sol
+forge build contracts/QuietModeController.sol --evm-version paris --no-metadata --out out/quietmode
+```
+
+Deploy the wallet with five distinct nonzero signer addresses in ascending order. Through the
+governance timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(wallet, signers), controller)`.
+Verify the controller's `CouncilAppointed` event and updated `appointmentID()` because GovHub catches
+failed updates. Each appointment invalidates prior approvals.
+
 ## Flatten all system contracts
 
 ```shell script
