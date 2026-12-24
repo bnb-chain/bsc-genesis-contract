@@ -44,15 +44,12 @@ jobs:
         run: |
           forge build
 
-      - name: Start Local Chain
-        run: |
-          npm install pm2 -g
-          pm2 start --name local-chain "anvil -f $ARCHIVE_RPC"
-          sleep 5
-        env:
-          PORT: 8545
-          ARCHIVE_RPC: ${{ secrets.ARCHIVE_RPC }}
+      - name: Verify Quiet Mode against Safe v1.4.1
+        run: bash scripts/test-quiet-mode-safe.sh
 
       - name: Unit Test
-        run: |
-          forge test --rpc-url http://127.0.0.1:8545
+        env:
+          # Fork PRs cannot access the repository's archive RPC secret.
+          ARCHIVE_RPC: ${{ secrets.ARCHIVE_RPC || 'https://bsc-rpc.publicnode.com' }}
+          QUIET_MODE_SAFE_TEST: "true"
+        run: forge test --fork-url "$ARCHIVE_RPC"

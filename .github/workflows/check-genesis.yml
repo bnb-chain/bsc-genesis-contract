@@ -30,6 +30,10 @@ jobs:
         with:
           version: "v1.2.1"
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
 
@@ -37,6 +41,7 @@ jobs:
         run: |
           npm install ts-node -g
           npm install
+          poetry env use "$(command -v python)"
           poetry install
           forge install --no-git foundry-rs/forge-std@v1.7.3
           forge --version

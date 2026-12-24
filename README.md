@@ -38,6 +38,73 @@ Run forge test:
 forge test --fork-url ${archive_node_rpc}
 ```
 
+## BEP-745 Emergency Quiet Mode
+
+[QuietModeController](contracts/QuietModeController.sol) records standing validator authorizations
+and holds the burn reserve. Parlia checks for a strict majority of active validators at activation
+and enforces the pause on ordinary transactions. This draft leaves genesis allocations unchanged.
+
+### Appoint and monitor the Guardian Council
+
+Governance appoints a dedicated Safe, separate from the Protector wallets. The Safe enforces its
+current signing policy. The controller stores only its address. Verify the five owners and the
+three-signature threshold against the governance proposal before appointment. Monitor the same
+configuration after appointment and require governance review of any intended change.
+
+The read-only check below uses the RPC endpoint in `RPC_BSC` and a finalized block. Supply the
+expected chain ID, Safe and five owner addresses. After appointment, also supply the expected
+`QUIET_MODE_APPOINTMENT` to check the controller's wallet and current approval ID.
+
+```sh
+node scripts/check-quiet-mode-safe.js "$CHAIN_ID" "$SAFE" "$A" "$B" "$C" "$D" "$E"
+```
+
+The check covers Safe v1.4.1 and SafeL2 v1.4.1 with the standard proxy, compatibility fallback
+handler, no modules or guard, and at least three owners with no deployed code. It rejects reuse
+of the StakeHub, BSCGovernor or TokenRecoverPortal Protector. Review other configurations
+separately. Rehearse off-chain activation and renewal with the intended owners. A static check
+cannot establish key availability.
+
+Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(safe), controller)`.
+GovHub catches failed updates. Verify the controller's `CouncilAppointed` event, `council()` and
+`appointmentID()`. Repeat the check after each change and monitor owner, threshold, handler,
+module and guard events on the Safe.
+
+### Approve and invalidate requests
+
+Read `approvalDigest` from the controller for the exact action and current `appointmentID`.
+Use the `QuietModeController` EIP-712 domain, version `2`, chain ID and controller address.
+The signed execution interval `[validAfter, deadline)` lasts at most 30 minutes. Choose a window
+near the incident. The interval bounds execution time and cannot establish when a signature was
+created. A renewal must execute in the last 30 minutes before the current session expires.
+
+For the v1.4.1 compatibility handler, sign the Safe message hash returned by calling
+`getMessageHash(abi.encode(digest))` on the Safe. Collect signatures off-chain in Safe format
+and verify `isValidSignature(digest, signatures)` on the Safe returns `0x1626ba7e`.
+A producer includes the request in a Parlia system transaction. Test the entire request within
+its 1,000,000 gas budget and 1 to 4,096 signature bytes. Ordinary transactions are paused during
+a session, so renewals must work without new on-chain approvals or configuration changes.
+
+To revoke outstanding approvals, the appointed Safe can execute `invalidateApprovals()` as an
+ordinary transaction while ordinary transactions are permitted. Check `ApprovalsInvalidated`
+and the new `appointmentID()` after inclusion. Governance reappointment also increments this ID.
+Both invalidate earlier IDs without changing validator grants or ending a session. A local queue
+clear, Safe nonce increase or temporary threshold change cannot permanently revoke a signature.
+An already included action stays in effect.
+
+### Build and test
+
+Compile the controller with Solidity 0.8.28, 200 optimizer runs, Paris EVM and no CBOR metadata.
+The integration test script verifies the checksum of the published Safe v1.4.1 test artifacts,
+runs the appointment checks against a mock RPC and deploys a real Safe proxy and handler locally.
+
+```sh
+forge build
+forge test --match-path test/QuietMode.t.sol
+bash scripts/test-quiet-mode-safe.sh
+forge build contracts/QuietModeController.sol --evm-version paris --no-metadata --out out/quietmode
+```
+
 ## Flatten all system contracts
 
 ```shell script
