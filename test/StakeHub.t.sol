@@ -890,4 +890,59 @@ contract StakeHubTest is Deployer {
         vm.expectRevert(ExceedsMaxNodeIDs.selector);
         stakeHub.addNodeIDs(tooManyNodeIDs);
     }
+
+    function testCannotUseOtherValidatorOperatorOrAgentAsConsensusAddress() public {
+        (address validator1, address consensus1,,) = _createValidator(2000 ether);
+        (address validator2,,,) = _createValidator(2000 ether);
+
+        address agent2 = _getNextUserAddress();
+        vm.prank(validator2);
+        stakeHub.updateAgent(agent2);
+
+        // createValidator cannot use another validator's operator or agent as consensusAddress
+        address operator3 = _getNextUserAddress();
+        uint256 toLock = stakeHub.LOCK_AMOUNT();
+        StakeHub.Commission memory commission = StakeHub.Commission({ rate: 10, maxRate: 100, maxChangeRate: 5 });
+        StakeHub.Description memory description = StakeHub.Description({
+            moniker: string.concat("T", vm.toString(uint24(uint160(operator3)))),
+            identity: vm.toString(operator3),
+            website: vm.toString(operator3),
+            details: vm.toString(operator3)
+        });
+        bytes memory blsPubKey = bytes.concat(
+            hex"00000000000000000000000000000000000000000000000000000000", abi.encodePacked(operator3)
+        );
+        bytes memory blsProof = new bytes(96);
+
+        vm.startPrank(operator3);
+        vm.expectRevert(StakeHub.InvalidConsensusAddress.selector);
+        stakeHub.createValidator{ value: 2000 ether + toLock }(validator1, blsPubKey, blsProof, commission, description);
+
+        vm.expectRevert(StakeHub.InvalidConsensusAddress.selector);
+        stakeHub.createValidator{ value: 2000 ether + toLock }(agent2, blsPubKey, blsProof, commission, description);
+        vm.stopPrank();
+
+        // editConsensusAddress cannot target another validator's operator or agent
+        vm.warp(block.timestamp + 1 days);
+        vm.startPrank(validator1);
+        vm.expectRevert(StakeHub.InvalidConsensusAddress.selector);
+        stakeHub.editConsensusAddress(validator2);
+
+        vm.expectRevert(StakeHub.InvalidConsensusAddress.selector);
+        stakeHub.editConsensusAddress(agent2);
+        vm.stopPrank();
+
+        // updateAgent cannot target another validator's consensus address
+        vm.prank(validator2);
+        vm.expectRevert(StakeHub.InvalidAgent.selector);
+        stakeHub.updateAgent(consensus1);
+
+        // Existing consensus address cannot register as a new validator operator
+        vm.deal(consensus1, 2001 ether);
+        vm.prank(consensus1);
+        vm.expectRevert(StakeHub.InvalidValidator.selector);
+        stakeHub.createValidator{ value: 2000 ether + toLock }(
+            _getNextUserAddress(), blsPubKey, blsProof, commission, description
+        );
+    }
 }
