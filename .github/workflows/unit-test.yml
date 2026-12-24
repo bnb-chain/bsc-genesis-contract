@@ -44,6 +44,9 @@ jobs:
         run: |
           forge build
 
+      - name: Verify Quiet Mode against Safe v1.4.1
+        run: bash scripts/test-quiet-mode-safe.sh
+
       - name: Start Local Chain
         run: |
           npm install pm2 -g
