@@ -18,6 +18,11 @@
         "internalType": "uint256"
       },
       {
+        "name": "validAfter",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
@@ -82,6 +87,11 @@
         "internalType": "uint256"
       },
       {
+        "name": "validAfter",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
@@ -104,7 +114,7 @@
       {
         "name": "",
         "type": "address",
-        "internalType": "contract QuietModeMultisig"
+        "internalType": "address"
       }
     ],
     "stateMutability": "view"
@@ -124,6 +134,13 @@
   },
   {
     "type": "function",
+    "name": "invalidateApprovals",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "renew",
     "inputs": [
       {
@@ -138,6 +155,11 @@
       },
       {
         "name": "previousExpiry",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "validAfter",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -233,6 +255,25 @@
   },
   {
     "type": "event",
+    "name": "ApprovalsInvalidated",
+    "inputs": [
+      {
+        "name": "appointment",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "wallet",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "AuthorizationChanged",
     "inputs": [
       {
@@ -265,12 +306,6 @@
         "type": "address",
         "indexed": true,
         "internalType": "address"
-      },
-      {
-        "name": "signers",
-        "type": "address[5]",
-        "indexed": false,
-        "internalType": "address[5]"
       }
     ],
     "anonymous": false
@@ -333,6 +368,11 @@
   },
   {
     "type": "error",
+    "name": "ApprovalNotYetValid",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InvalidActivation",
     "inputs": []
   },
@@ -349,6 +389,11 @@
   {
     "type": "error",
     "name": "InvalidRenewal",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotCouncil",
     "inputs": []
   },
   {

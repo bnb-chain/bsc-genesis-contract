@@ -22,4 +22,4 @@
 | QuietModeController   | 0x0000000000000000000000000000000000002009 | [quietmodecontroller](quietmodecontroller.abi)     |
 | TokenRecoverPortal    | 0x0000000000000000000000000000000000003000 | [tokenrecoverportal](tokenrecoverportal.abi)                     |
 
-BEP-745 proposes the QuietModeController address shown above. Governance appoints a separately deployed [QuietModeMultisig](quietmodemultisig.abi) wallet.
+BEP-745 proposes the QuietModeController address shown above. Governance appoints an independent Safe that implements ERC-1271.
