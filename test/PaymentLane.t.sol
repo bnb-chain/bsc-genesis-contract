@@ -19,9 +19,10 @@ contract PaymentLaneTest is Deployer {
     address internal constant USDT = 0x55d398326f99059fF775485246999027B3197955;
     address internal constant USDC = 0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d;
 
-    // No setUp: 0x…2007 does not exist on mainnet, so the harness etched fresh code onto a blank
-    // account. Zero storage already reads as the shipped configuration - which is exactly the
-    // state of every node the block after the fork.
+    function setUp() public {
+        // The fork may already have payment contracts at the system address.
+        paymentLane = PaymentLane(address(new PaymentLaneImpl()));
+    }
 
     function _setRatio(
         uint256 value

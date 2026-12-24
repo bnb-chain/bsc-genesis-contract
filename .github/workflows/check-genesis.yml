@@ -30,14 +30,25 @@ jobs:
         with:
           version: "v1.2.1"
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          # The locked rpds-py version does not build on Python 3.14.
+          python-version: "3.11"
+
       - name: Install Poetry
         uses: snok/install-poetry@v1
+        with:
+          version: "2.1.3"
 
-      - name: Install Project Dependencies
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python dependencies
+        run: poetry install --no-interaction
+
+      - name: Install Foundry dependencies
         run: |
-          npm install ts-node -g
-          npm install
-          poetry install
           forge install --no-git foundry-rs/forge-std@v1.7.3
           forge --version
 
@@ -47,4 +58,4 @@ jobs:
 
       - name: Check Genesis Bytecode
         run: |
-          ts-node scripts/check-genesis-bytecode.ts
+          ./node_modules/.bin/ts-node scripts/check-genesis-bytecode.ts
