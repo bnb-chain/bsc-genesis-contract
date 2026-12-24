@@ -297,7 +297,13 @@ contract BSCGovernor is
         uint256[] memory values,
         bytes[] memory calldatas,
         bytes32 descriptionHash
-    ) internal override(GovernorUpgradeable, GovernorTimelockControlUpgradeable) returns (uint256) {
+    )
+        internal
+        override(GovernorUpgradeable, GovernorTimelockControlUpgradeable)
+        whenNotPaused
+        notInBlackList
+        returns (uint256)
+    {
         return GovernorTimelockControlUpgradeable._cancel(targets, values, calldatas, descriptionHash);
     }
 

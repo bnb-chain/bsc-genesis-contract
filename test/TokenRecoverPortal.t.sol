@@ -317,4 +317,23 @@ contract TokenRecoverPortalTest is Deployer {
         vm.prank(protector);
         tokenRecoverPortal.cancelTokenRecover(testTokenSymbol, mockUser);
     }
+
+    function testRecoverRevertsWhenBlacklisted() public {
+        setUpCorrectContractParams();
+        vm.prank(protector);
+        tokenRecoverPortal.addToBlackList(mockUser);
+
+        (
+            bytes32 tokenSymbol,
+            uint256 amount,
+            bytes memory ownerPubKey,
+            bytes memory ownerSignature,
+            bytes memory approvalSignature,
+            bytes32[] memory merkleProof
+        ) = recoverParams();
+
+        vm.prank(mockUser);
+        vm.expectRevert(bytes4(keccak256("InBlackList()")));
+        tokenRecoverPortal.recover(tokenSymbol, amount, ownerPubKey, ownerSignature, approvalSignature, merkleProof);
+    }
 }

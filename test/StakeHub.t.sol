@@ -890,4 +890,44 @@ contract StakeHubTest is Deployer {
         vm.expectRevert(ExceedsMaxNodeIDs.selector);
         stakeHub.addNodeIDs(tooManyNodeIDs);
     }
+
+    function testBlacklistedOperatorBlockedViaAgentConsensusAndUnjail() public {
+        address protector = _getNextUserAddress();
+        _updateParamByGovHub("stakeHubProtector", abi.encodePacked(protector), address(stakeHub));
+        _updateParamByGovHub("maxNodeIDs", abi.encode(uint256(5)), address(stakeHub));
+
+        (address validator, address consensus,,) = _createValidator(2000 ether);
+        _createValidator(2000 ether);
+
+        address agent = _getNextUserAddress();
+        vm.prank(validator);
+        stakeHub.updateAgent(agent);
+
+        vm.prank(SLASH_CONTRACT_ADDR);
+        stakeHub.downtimeSlash(consensus);
+        vm.warp(block.timestamp + stakeHub.downtimeJailTime() + 1);
+
+        vm.prank(protector);
+        stakeHub.addToBlackList(validator);
+
+        // Clean agent cannot mutate blacklisted operator's validator config or NodeIDs
+        vm.startPrank(agent);
+        vm.expectRevert(StakeHub.InBlackList.selector);
+        stakeHub.editConsensusAddress(_getNextUserAddress());
+        vm.expectRevert(StakeHub.InBlackList.selector);
+        stakeHub.editCommissionRate(15);
+        vm.stopPrank();
+
+        bytes32[] memory nodeIDs = new bytes32[](1);
+        nodeIDs[0] = bytes32(uint256(0xBEEF));
+        vm.prank(consensus);
+        vm.expectRevert(StakeHub.InBlackList.selector);
+        stakeHub.addNodeIDs(nodeIDs);
+
+        // Clean third party cannot unjail blacklisted operator
+        address cleanCaller = _getNextUserAddress();
+        vm.prank(cleanCaller);
+        vm.expectRevert(StakeHub.InBlackList.selector);
+        stakeHub.unjail(validator);
+    }
 }
