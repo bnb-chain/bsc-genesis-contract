@@ -67,25 +67,10 @@ current signing policy. The controller stores only its address. Verify the five 
 three-signature threshold against the governance proposal before appointment. Monitor the same
 configuration after appointment and require governance review of any intended change.
 
-The read-only check below uses the RPC endpoint in `RPC_BSC` and a finalized block. Supply the
-expected chain ID, Safe and five owner addresses. After appointment, also supply the expected
-`QUIET_MODE_APPOINTMENT` to check the controller's wallet and current approval ID.
-
-```sh
-node scripts/check-quiet-mode-safe.js "$CHAIN_ID" "$SAFE" "$A" "$B" "$C" "$D" "$E"
-```
-
-The check covers Safe v1.4.1 and SafeL2 v1.4.1 with the standard proxy, compatibility fallback
-handler, no modules or guard, and at least three owners with empty code (`0x`). This conservative
-check excludes EOAs with an active EIP-7702 delegation (`0xef0100` followed by an address)
-even if their owners can sign offline. Verify those signers separately. The script rejects reuse
-of the StakeHub, BSCGovernor or TokenRecoverPortal Protector. Review other configurations
-separately. Rehearse off-chain activation and renewal with the intended owners. A static check
-cannot establish key availability.
-
+Rehearse off-chain activation and renewal with the intended owners before appointment.
 Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(safe), controller)`.
 GovHub catches failed updates. Verify the controller's `CouncilAppointed` event, `council()` and
-`appointmentID()`. Repeat the check after each change and monitor owner, threshold, handler,
+`appointmentID()`. Recheck the configuration after each change and monitor owner, threshold, handler,
 module and guard events on the Safe.
 
 ### Approve and invalidate requests
@@ -116,18 +101,14 @@ The standard `forge build` compiles the controller with Solidity 0.8.17 and the 
 settings. Parlia embeds `deployedBytecode.object` from
 `out/QuietModeController.sol/QuietModeController.json`.
 
-To run both Quiet Mode suites locally without a fork, prepare the Safe v1.4.1 artifacts
-and enable the integration tests. The script verifies the archive checksum and tests
-the appointment checks against a mock RPC.
+The regular fork suite includes the controller tests. The Safe integration tests run separately.
+The script downloads and verifies the Safe v1.4.1 release, extracts the required artifacts and
+enables only the Safe suite for that invocation.
 
 ```sh
 forge build
 bash scripts/test-quiet-mode-safe.sh
-QUIET_MODE_SAFE_TEST=true forge test --match-path 'test/QuietMode*.t.sol'
 ```
-
-CI sets `QUIET_MODE_SAFE_TEST=true` for the full fork suite. Without this flag, Forge
-skips the tests that deploy the Safe proxy and fallback handler.
 
 ## Flatten all system contracts
 

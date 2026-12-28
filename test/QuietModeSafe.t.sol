@@ -41,7 +41,7 @@ interface ISafe {
     ) external returns (bool);
 }
 
-/// @dev Run bash scripts/test-quiet-mode-safe.sh first, then set QUIET_MODE_SAFE_TEST=true for Forge.
+/// @dev Run bash scripts/test-quiet-mode-safe.sh to prepare the Safe fixtures and enable this suite.
 contract QuietModeSafeTest is Test {
     QuietModeController private controller;
     address private constant SYSTEM = 0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE;

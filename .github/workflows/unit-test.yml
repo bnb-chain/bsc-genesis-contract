@@ -44,7 +44,7 @@ jobs:
         run: |
           forge build
 
-      - name: Prepare Safe v1.4.1 fixtures and check configuration
+      - name: Test Quiet Mode with Safe v1.4.1
         run: bash scripts/test-quiet-mode-safe.sh
 
       - name: Start Local Chain
@@ -57,6 +57,5 @@ jobs:
           ARCHIVE_RPC: ${{ secrets.ARCHIVE_RPC }}
 
       - name: Unit Test
-        env:
-          QUIET_MODE_SAFE_TEST: "true"
-        run: forge test --rpc-url http://127.0.0.1:8545
+        run: |
+          forge test --rpc-url http://127.0.0.1:8545
