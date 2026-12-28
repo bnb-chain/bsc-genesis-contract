@@ -40,12 +40,15 @@ jobs:
         run: |
           npm run lint:check
 
+      - name: Test Quiet Mode and Safe v1.4.1 with the Paris runtime
+        run: |
+          bash scripts/test-quiet-mode-safe.sh
+          # The fork suite should only run tests not covered by this step.
+          echo 'FOUNDRY_NO_MATCH_PATH=test/QuietMode*.t.sol' >> "$GITHUB_ENV"
+
       - name: Build
         run: |
           forge build
-
-      - name: Verify Quiet Mode against Safe v1.4.1
-        run: bash scripts/test-quiet-mode-safe.sh
 
       - name: Start Local Chain
         run: |

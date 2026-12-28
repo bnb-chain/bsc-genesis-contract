@@ -89,6 +89,10 @@ contract QuietModeTest is Test {
         vm.expectEmit(false, false, false, true, GOV_HUB);
         emit failReasonWithBytes(abi.encodeWithSelector(QuietModeController.InvalidCouncil.selector));
         GovHub(GOV_HUB).updateParam("quietModeCouncil", abi.encode(address(0)), address(controller));
+        vm.expectEmit(false, false, false, true, GOV_HUB);
+        emit failReasonWithBytes(abi.encodeWithSelector(QuietModeController.InvalidCouncil.selector));
+        bytes memory malformed = abi.encode((uint256(1) << 160) | uint160(WALLET));
+        GovHub(GOV_HUB).updateParam("quietModeCouncil", malformed, address(controller));
         vm.stopPrank();
         assertEq(controller.appointmentID(), 2);
         assertEq(controller.council(), REPLACEMENT);
@@ -124,6 +128,25 @@ contract QuietModeTest is Test {
         assertTrue(controller.standingAuthorizations(address(this)));
     }
 
+    function testConsensusAddressGrantsAreIndependentAcrossRotation() public {
+        address operator = address(0xA001);
+        address previous = address(0xA002);
+        address next = address(0xA003);
+        vm.prank(operator);
+        controller.setAuthorization(true);
+        assertFalse(controller.standingAuthorizations(previous));
+
+        vm.prank(previous);
+        controller.setAuthorization(true);
+        assertFalse(controller.standingAuthorizations(next));
+        vm.prank(next);
+        controller.setAuthorization(true);
+        vm.prank(previous);
+        controller.setAuthorization(false);
+        assertFalse(controller.standingAuthorizations(previous));
+        assertTrue(controller.standingAuthorizations(next));
+    }
+
     function testOnlyGovHubCanAppointCouncilContract() public {
         vm.expectRevert(QuietModeController.NotGovHub.selector);
         controller.updateParam("quietModeCouncil", abi.encode(REPLACEMENT));
@@ -133,6 +156,8 @@ contract QuietModeTest is Test {
         controller.updateParam("wrongKey", abi.encode(REPLACEMENT));
         vm.expectRevert(QuietModeController.InvalidCouncil.selector);
         controller.updateParam("quietModeCouncil", abi.encodePacked(REPLACEMENT));
+        vm.expectRevert(QuietModeController.InvalidCouncil.selector);
+        controller.updateParam("quietModeCouncil", abi.encode((uint256(1) << 160) | uint160(REPLACEMENT)));
         vm.expectRevert(QuietModeController.InvalidCouncil.selector);
         controller.updateParam("quietModeCouncil", abi.encode(REPLACEMENT, WALLET));
         vm.expectRevert(QuietModeController.InvalidCouncil.selector);

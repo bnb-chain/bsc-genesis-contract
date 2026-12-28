@@ -62,6 +62,14 @@ test('accepts the reviewed configuration before and after appointment', async ()
   await checkSafe(provider({ code: { [address(200)]: fixture('SafeL2') } }), '56', wallet, owners, '5')
 })
 
+test('counts only empty-code owners even when an EOA has delegated under EIP-7702', async () => {
+  const delegation = '0xef0100' + address(400).slice(2)
+  const code = { [owners[0]]: delegation, [owners[1]]: delegation }
+  await checkSafe(provider({ code }), '56', wallet, owners)
+  code[owners[2]] = delegation
+  await assert.rejects(checkSafe(provider({ code }), '56', wallet, owners), /offline-capable/)
+})
+
 test('fails closed on configuration drift or an inconsistent block', async () => {
   await assert.rejects(checkSafe(provider(), '97', wallet, owners), /chain/)
   const contracts = Object.fromEntries(owners.slice(0, 3).map(owner => [owner, '0xff']))

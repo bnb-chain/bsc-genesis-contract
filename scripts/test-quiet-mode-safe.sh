@@ -18,4 +18,6 @@ done
 
 node --test scripts/check-quiet-mode-safe.test.js
 forge fmt --check contracts/QuietModeController.sol test/QuietMode.t.sol test/QuietModeSafe.t.sol
-QUIET_MODE_SAFE_TEST=true forge test --match-path 'test/QuietMode*.t.sol'
+# Exercise the controller runtime embedded by Parlia without changing the other contracts' build.
+QUIET_MODE_SAFE_TEST=true forge test --match-path 'test/QuietMode*.t.sol' \
+    --evm-version paris --no-metadata --out out/quietmode --cache-path cache/quietmode

@@ -60,9 +60,13 @@ contract QuietModeController {
         _;
     }
 
+    /// @notice Fund the burn reserve. No withdrawals are available. Unspent BNB stays for future activations.
     receive() external payable { }
 
-    /// @notice Grant or revoke standing authorization for the caller's validator address.
+    /// @notice Grant or revoke standing authorization for the caller's consensus address.
+    /// @dev Parlia reads slot 1 by effective consensus address, not by StakeHub operator.
+    /// StakeHub.editConsensusAddress does not migrate grants. Authorize the new address
+    /// before rotation and revoke the old grant when retiring the old key.
     function setAuthorization(
         bool authorized
     ) external {
@@ -77,7 +81,9 @@ contract QuietModeController {
         if (msg.sender != GOV_HUB) revert NotGovHub();
         if (keccak256(bytes(key)) != keccak256("quietModeCouncil") || value.length != 32) revert InvalidCouncil();
 
-        address wallet = abi.decode(value, (address));
+        uint256 encoded = abi.decode(value, (uint256));
+        if (encoded > type(uint160).max) revert InvalidCouncil();
+        address wallet = address(uint160(encoded));
         if (wallet == address(0) || wallet == address(this) || wallet.code.length == 0) revert InvalidCouncil();
 
         council = wallet;
@@ -88,7 +94,7 @@ contract QuietModeController {
     /// @notice The current Safe can invalidate outstanding approvals without changing the session or validator grants.
     /// @dev The Safe submits an ordinary transaction. The event records the new ID to use for subsequent approvals.
     function invalidateApprovals() external {
-        if (msg.sender != council || council == address(0)) revert NotCouncil();
+        if (msg.sender != council) revert NotCouncil();
         ++appointmentID;
         emit ApprovalsInvalidated(appointmentID, council);
     }

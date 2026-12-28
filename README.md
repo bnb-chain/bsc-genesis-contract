@@ -44,6 +44,21 @@ forge test --fork-url ${archive_node_rpc}
 and holds the burn reserve. Parlia checks for a strict majority of active validators at activation
 and enforces the pause on ordinary transactions. This draft leaves genesis allocations unchanged.
 
+### Validator authorization and reserve
+
+Call `setAuthorization(true)` from the Parlia **consensus address**. A separate StakeHub
+operator cannot grant on its behalf. Parlia reads the slot 1 mapping by consensus address
+in the parent state and counts only members of the effective set at activation.
+
+`StakeHub.editConsensusAddress` leaves both addresses' grants unchanged. To keep authorization
+through a rotation, confirm a grant from the new key before it becomes effective. Revoke from
+the old address with `setAuthorization(false)` once it leaves the set and before retiring the
+key. Otherwise its grant will count again if the address re-enters the set.
+
+Fund the controller only with BNB allocated to future burns. There is no withdrawal function.
+Each activation transfers exactly 100,000 BNB to `0x000000000000000000000000000000000000dEaD`.
+Any remainder stays in the reserve and can be topped up for a later activation.
+
 ### Appoint and monitor the Guardian Council
 
 Governance appoints a dedicated Safe, separate from the Protector wallets. The Safe enforces its
@@ -60,7 +75,9 @@ node scripts/check-quiet-mode-safe.js "$CHAIN_ID" "$SAFE" "$A" "$B" "$C" "$D" "$
 ```
 
 The check covers Safe v1.4.1 and SafeL2 v1.4.1 with the standard proxy, compatibility fallback
-handler, no modules or guard, and at least three owners with no deployed code. It rejects reuse
+handler, no modules or guard, and at least three owners with empty code (`0x`). This conservative
+check excludes EOAs with an active EIP-7702 delegation (`0xef0100` followed by an address)
+even if their owners can sign offline. Verify those signers separately. The script rejects reuse
 of the StakeHub, BSCGovernor or TokenRecoverPortal Protector. Review other configurations
 separately. Rehearse off-chain activation and renewal with the intended owners. A static check
 cannot establish key availability.
@@ -94,15 +111,14 @@ An already included action stays in effect.
 
 ### Build and test
 
-Compile the controller with Solidity 0.8.28, 200 optimizer runs, Paris EVM and no CBOR metadata.
-The integration test script verifies the checksum of the published Safe v1.4.1 test artifacts,
-runs the appointment checks against a mock RPC and deploys a real Safe proxy and handler locally.
+The script runs both Quiet Mode suites with the deployment settings (Solidity 0.8.28,
+200 optimizer runs, Paris EVM, no CBOR metadata). It verifies the published Safe v1.4.1
+artifacts, tests the appointment checks against a mock RPC and deploys a real Safe proxy
+and handler locally. The controller artifact is under `out/quietmode/QuietModeController.sol/`.
 
 ```sh
 forge build
-forge test --match-path test/QuietMode.t.sol
 bash scripts/test-quiet-mode-safe.sh
-forge build contracts/QuietModeController.sol --evm-version paris --no-metadata --out out/quietmode
 ```
 
 ## Flatten all system contracts
