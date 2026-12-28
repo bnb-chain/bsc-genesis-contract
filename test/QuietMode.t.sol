@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-pragma solidity 0.8.28;
+pragma solidity 0.8.17;
 
 import { Test } from "forge-std/Test.sol";
 
@@ -34,12 +34,13 @@ contract QuietModeTest is Test {
     uint8 private constant ACTIVATE = 1;
     uint8 private constant RENEW = 2;
 
-    QuietModeController private constant controller = QuietModeController(payable(address(0x2009)));
+    QuietModeController private controller;
 
     function setUp() public {
         vm.warp(START);
         vm.deal(BURN, 0);
-        vm.etch(address(controller), type(QuietModeController).runtimeCode);
+        // A fresh deployment keeps forked state at 0x2009 out of these tests.
+        controller = new QuietModeController();
         vm.etch(WALLET, hex"00");
         vm.etch(REPLACEMENT, hex"00");
         _appoint(WALLET);
@@ -174,9 +175,11 @@ contract QuietModeTest is Test {
 
     function testApprovalDigestUsesControllerDomain() public {
         vm.chainId(56);
+        QuietModeController deployed = QuietModeController(payable(address(0x2009)));
+        vm.etch(address(deployed), address(controller).code);
         // ethers.TypedDataEncoder.hash for QuietModeController v2 at 0x2009 on BSC.
         assertEq(
-            controller.approvalDigest(3, 4, RENEW, 93600, 91800, 93600),
+            deployed.approvalDigest(3, 4, RENEW, 93600, 91800, 93600),
             0xa9a9b15b7ae9ca3a8589fa88c0ad143cad1e05f0e3aa03df0ed8679bbb25cd67
         );
     }

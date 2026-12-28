@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-pragma solidity 0.8.28;
+pragma solidity 0.8.17;
 
 import { Test } from "forge-std/Test.sol";
 import { QuietModeController } from "../contracts/QuietModeController.sol";
@@ -41,9 +41,9 @@ interface ISafe {
     ) external returns (bool);
 }
 
-/// @dev Run with bash scripts/test-quiet-mode-safe.sh. Only the test harness needs the Safe artifacts.
+/// @dev Run bash scripts/test-quiet-mode-safe.sh first, then set QUIET_MODE_SAFE_TEST=true for Forge.
 contract QuietModeSafeTest is Test {
-    QuietModeController private constant controller = QuietModeController(payable(address(0x2009)));
+    QuietModeController private controller;
     address private constant SYSTEM = 0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE;
     uint256 private constant START = 1 days;
     uint256 private constant DEADLINE = START + 30 minutes;
@@ -64,7 +64,8 @@ contract QuietModeSafeTest is Test {
     function setUp() public {
         vm.skip(!vm.envOr("QUIET_MODE_SAFE_TEST", false));
         vm.warp(START);
-        vm.etch(address(controller), type(QuietModeController).runtimeCode);
+        // A fresh deployment keeps forked state at 0x2009 out of these tests.
+        controller = new QuietModeController();
         vm.deal(address(controller), 100_000 ether);
         safe = ISafe(_deploy("SafeProxy", abi.encode(_deploy("Safe", ""))));
         address[] memory owners = new address[](keys.length);

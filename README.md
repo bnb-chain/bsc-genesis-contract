@@ -33,7 +33,8 @@ nvm install 18.17.0 && nvm use 18.17.0
 
 You can get a free archive node endpoint from https://nodereal.io/.
 
-Run forge test:
+Run the fork tests. To include the Safe integration tests, follow [Build and test](#build-and-test) below.
+
 ```shell script
 forge test --fork-url ${archive_node_rpc}
 ```
@@ -111,15 +112,22 @@ An already included action stays in effect.
 
 ### Build and test
 
-The script runs both Quiet Mode suites with the deployment settings (Solidity 0.8.28,
-200 optimizer runs, Paris EVM, no CBOR metadata). It verifies the published Safe v1.4.1
-artifacts, tests the appointment checks against a mock RPC and deploys a real Safe proxy
-and handler locally. The controller artifact is under `out/quietmode/QuietModeController.sol/`.
+The standard `forge build` compiles the controller with Solidity 0.8.17 and the repository
+settings. Parlia embeds `deployedBytecode.object` from
+`out/QuietModeController.sol/QuietModeController.json`.
+
+To run both Quiet Mode suites locally without a fork, prepare the Safe v1.4.1 artifacts
+and enable the integration tests. The script verifies the archive checksum and tests
+the appointment checks against a mock RPC.
 
 ```sh
 forge build
 bash scripts/test-quiet-mode-safe.sh
+QUIET_MODE_SAFE_TEST=true forge test --match-path 'test/QuietMode*.t.sol'
 ```
+
+CI sets `QUIET_MODE_SAFE_TEST=true` for the full fork suite. Without this flag, Forge
+skips the tests that deploy the Safe proxy and fallback handler.
 
 ## Flatten all system contracts
 
