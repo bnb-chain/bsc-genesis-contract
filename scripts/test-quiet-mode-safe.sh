@@ -11,7 +11,7 @@ if [[ ! -f "$fixtures/$archive" ]]; then
 fi
 checksum=7cfd637b0cb04b0b089e2334e0db2a3f255114a3cc02e8ab0b77ed03f4c0e17dd9739127c10a7f5022545363cbff7effcff8cca3c514689fa99c535698c53b75
 echo "$checksum  $fixtures/$archive" | shasum -a 512 --check
-for contract in Safe proxies/SafeProxy handler/CompatibilityFallbackHandler; do
+for contract in Safe SafeL2 proxies/SafeProxy handler/CompatibilityFallbackHandler; do
     name=${contract##*/}
     tar -xOf "$fixtures/$archive" "package/build/artifacts/contracts/$contract.sol/$name.json" > "$fixtures/$name.json"
 done

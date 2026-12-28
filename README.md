@@ -73,6 +73,23 @@ GovHub catches failed updates. Verify the controller's `CouncilAppointed` event,
 `appointmentID()`. Recheck the configuration after each change and monitor owner, threshold, handler,
 module and guard events on the Safe.
 
+#### Verify the Safe configuration
+
+The read-only check below uses the RPC endpoint in `RPC_BSC` and a finalized block. Supply the
+expected chain ID, Safe and five owner addresses. After appointment, also supply the expected
+`QUIET_MODE_APPOINTMENT` to check the controller's wallet and current approval ID.
+
+```sh
+node scripts/check-quiet-mode-safe.js "$CHAIN_ID" "$SAFE" "$A" "$B" "$C" "$D" "$E"
+```
+
+The check covers Safe v1.4.1 and SafeL2 v1.4.1 with the standard proxy, compatibility fallback
+handler, no modules or guard, and at least three owners with empty code (`0x`). This conservative
+check excludes EOAs with an active EIP-7702 delegation (`0xef0100` followed by an address)
+even if their owners can sign offline. Verify those signers separately. The script rejects reuse
+of the StakeHub, BSCGovernor or TokenRecoverPortal Protector. Review other configurations
+separately. A static check cannot establish key availability.
+
 ### Approve and invalidate requests
 
 Read `approvalDigest` from the controller for the exact action and current `appointmentID`.
@@ -108,6 +125,13 @@ enables only the Safe suite for that invocation.
 ```sh
 forge build
 bash scripts/test-quiet-mode-safe.sh
+```
+
+To test the read-only configuration check, run the following command after the Safe integration
+script has extracted the verified artifacts. These tests use a mock RPC provider.
+
+```sh
+node --test scripts/check-quiet-mode-safe.test.js
 ```
 
 ## Flatten all system contracts
