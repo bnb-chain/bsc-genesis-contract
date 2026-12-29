@@ -33,84 +33,9 @@ nvm install 18.17.0 && nvm use 18.17.0
 
 You can get a free archive node endpoint from https://nodereal.io/.
 
-Run the fork tests. To include the Safe integration tests, follow [Build and test](#build-and-test) below.
-
+Run forge test:
 ```shell script
 forge test --fork-url ${archive_node_rpc}
-```
-
-## BEP-745 Emergency Quiet Mode
-
-[QuietModeController](contracts/QuietModeController.sol) records standing validator authorizations
-and holds the burn reserve. Parlia checks for a strict majority of active validators at activation
-and enforces the pause on ordinary transactions. This draft leaves genesis allocations unchanged.
-
-### Validator authorization and reserve
-
-Call `setAuthorization(true)` from the Parlia **consensus address**. A separate StakeHub
-operator cannot grant on its behalf. Parlia reads the slot 1 mapping by consensus address
-in the parent state and counts only members of the effective set at activation.
-
-`StakeHub.editConsensusAddress` leaves both addresses' grants unchanged. To keep authorization
-through a rotation, confirm a grant from the new key before it becomes effective. Revoke from
-the old address with `setAuthorization(false)` once it leaves the set and before retiring the
-key. Otherwise its grant will count again if the address re-enters the set.
-
-Fund the controller only with BNB allocated to future burns. There is no withdrawal function.
-Each activation transfers exactly 100,000 BNB to `0x000000000000000000000000000000000000dEaD`.
-Any remainder stays in the reserve and can be topped up for a later activation.
-
-### Appoint and monitor the Guardian Council
-
-Governance selects the Council address and is responsible for the intended 3-of-5 Safe policy.
-The controller accepts an EOA or an ERC-1271 wallet. An appointed EOA can approve with a single key.
-For BSC, use a dedicated Safe separate from the Protector. Verify its five owners and threshold
-of three, monitor configuration changes and rehearse off-chain activation and renewal.
-
-Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(signer), controller)`.
-Use the 32-byte ABI encoding. The controller rejects the packed 20-byte format used for Protector addresses.
-GovHub catches failed updates. Verify the controller's `CouncilAppointed` event, `council()` and
-`approvalEpoch()`. Recheck the configuration after each change and monitor owner, threshold, handler,
-module and guard events on the Safe.
-
-### Approve and invalidate requests
-
-Read `approvalDigest` from the controller for the exact action and current `approvalEpoch`.
-Use the `QuietModeController` EIP-712 domain, version `1`, chain ID and controller address.
-Set a short `deadline` in Unix seconds. The controller checks `block.timestamp < deadline`
-and imposes no maximum approval lifetime.
-Each renewal must execute in the final 30 minutes before expiry and have a fresh approval
-bound to that expiry. Each adds two hours, up to three renewals and eight hours in total.
-
-An EOA signs the EIP-712 digest directly without a `personal_sign` prefix. Use a 65-byte
-low-s signature in `r || s || v` order with `v` equal to 27 or 28. Verify that the recovered
-address matches `council()`. For Safe v1.4.1 with the compatibility handler,
-sign the Safe message hash returned by `getMessageHash(abi.encode(digest))`. Collect signatures
-off-chain in Safe format and verify that `isValidSignature(digest, signatures)` returns `0x1626ba7e`.
-
-A producer includes the request in a Parlia system transaction. Test the entire request within
-its 1,000,000 gas budget and 1 to 4,096 signature bytes. Ordinary transactions are paused during
-a session, so renewals must work without new on-chain approvals or configuration changes.
-
-The current Council can call `invalidateApprovals()` by ordinary transaction while ordinary
-transactions are allowed. Confirm the `ApprovalsInvalidated` event and new `approvalEpoch()`.
-Each appointment, even of the same signer, also advances the epoch. Both actions invalidate
-outstanding approvals without changing validator grants or an active session. Clearing a
-producer's queue or increasing the Safe nonce does not revoke an approval.
-
-### Build and test
-
-The standard `forge build` compiles the controller with Solidity 0.8.17 and the repository
-settings. Parlia embeds `deployedBytecode.object` from
-`out/QuietModeController.sol/QuietModeController.json`.
-
-The regular fork suite includes the controller tests. The Safe integration tests run separately.
-The script downloads and verifies the Safe v1.4.1 release, extracts the required artifacts and
-enables only the Safe suite for that invocation.
-
-```sh
-forge build
-bash scripts/test-quiet-mode-safe.sh
 ```
 
 ## Flatten all system contracts
