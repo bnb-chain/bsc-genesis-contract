@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 pragma solidity 0.8.17;
 
-interface IERC1271 {
-    function isValidSignature(bytes32 digest, bytes calldata signature) external view returns (bytes4);
-}
+import { IERC1271 } from "@openzeppelin/contracts/interfaces/IERC1271.sol";
+import { SystemV2 } from "./SystemV2.sol";
 
 /// @notice Emergency Quiet Mode state and reserve at 0x0000000000000000000000000000000000002009.
 /// @dev Parlia checks that more than half of the active validators have authorized activation.
 /// It also enforces the pause on ordinary transactions and the gap between sessions.
-contract QuietModeController {
-    address private constant GOV_HUB = 0x0000000000000000000000000000000000001007;
-    address private constant SYSTEM_ADDRESS = 0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE;
+contract QuietModeController is SystemV2 {
     address payable private constant BURN_ADDRESS = payable(address(0xdEaD));
     uint256 private constant BURN_AMOUNT = 100_000 ether;
     uint256 private constant QUIET_PERIOD = 2 hours;
@@ -38,9 +35,7 @@ contract QuietModeController {
     uint256 public renewalCount; // 5
     uint256 public appointmentID; // 6
 
-    error NotGovHub();
     error NotCouncil();
-    error NotSystemCaller();
     error InvalidCouncil();
     error InvalidApproval();
     error ApprovalNotYetValid();
@@ -54,11 +49,6 @@ contract QuietModeController {
     event ApprovalsInvalidated(uint256 indexed appointment, address indexed wallet);
     event QuietModeActivated(uint256 indexed session, uint256 activationTime, uint256 expiry, uint256 burnedBNB);
     event QuietModeRenewed(uint256 indexed session, uint256 expiry, uint256 renewals);
-
-    modifier onlySystemCaller() {
-        if (msg.sender != SYSTEM_ADDRESS) revert NotSystemCaller();
-        _;
-    }
 
     /// @notice Fund the burn reserve. No withdrawals are available. Unspent BNB stays for future activations.
     receive() external payable { }
@@ -77,8 +67,7 @@ contract QuietModeController {
     /// @notice Appoint a dedicated Safe through BSC governance. The Safe manages its owners and threshold.
     /// @param key Must be "quietModeCouncil".
     /// @param value abi.encode(safe), where safe is the ERC-1271 wallet address.
-    function updateParam(string calldata key, bytes calldata value) external {
-        if (msg.sender != GOV_HUB) revert NotGovHub();
+    function updateParam(string calldata key, bytes calldata value) external onlyGov {
         if (keccak256(bytes(key)) != keccak256("quietModeCouncil") || value.length != 32) revert InvalidCouncil();
 
         uint256 encoded = abi.decode(value, (uint256));

@@ -22,6 +22,9 @@ contract SystemV2 {
     address internal constant PAYMENT_LANE_ADDR = 0x0000000000000000000000000000000000002007;
     address internal constant TOKEN_RECOVER_PORTAL_ADDR = 0x0000000000000000000000000000000000003000;
 
+    // For Quiet Mode, the producer signs the transaction and Parlia calls from this address.
+    address internal constant SYSTEM_CALLER_ADDR = 0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE;
+
     /*----------------- errors -----------------*/
     // @notice signature: 0x97b88354
     error UnknownParam(string key, bytes value);
@@ -38,6 +41,11 @@ contract SystemV2 {
     event ParamChange(string key, bytes value);
 
     /*----------------- modifiers -----------------*/
+    modifier onlySystemCaller() {
+        if (msg.sender != SYSTEM_CALLER_ADDR) revert OnlySystemContract(SYSTEM_CALLER_ADDR);
+        _;
+    }
+
     modifier onlyCoinbase() {
         if (msg.sender != block.coinbase) revert OnlyCoinbase();
         _;

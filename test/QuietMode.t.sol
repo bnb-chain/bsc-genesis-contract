@@ -3,7 +3,9 @@ pragma solidity 0.8.17;
 
 import { Test } from "forge-std/Test.sol";
 
-import { QuietModeController, IERC1271 } from "../contracts/QuietModeController.sol";
+import { IERC1271 } from "@openzeppelin/contracts/interfaces/IERC1271.sol";
+import { QuietModeController } from "../contracts/QuietModeController.sol";
+import { SystemV2 } from "../contracts/SystemV2.sol";
 import { GovHub } from "./utils/interface/IGovHub.sol";
 
 contract StateWritingCouncil {
@@ -111,22 +113,7 @@ contract QuietModeTest is Test {
         assertEq(uint256(vm.load(target, bytes32(uint256(2)))), controller.sessionID());
         assertEq(uint256(vm.load(target, bytes32(uint256(3)))), controller.expiry());
         assertEq(uint256(vm.load(target, bytes32(uint256(4)))), controller.activationTime());
-        assertEq(uint256(vm.load(target, bytes32(uint256(5)))), controller.renewalCount());
         assertEq(uint256(vm.load(target, bytes32(uint256(6)))), controller.appointmentID());
-    }
-
-    function testValidatorCanGrantAndRevokeOnlyItsOwnAuthorization() public {
-        address validator = address(0xA11CE);
-        assertFalse(controller.standingAuthorizations(validator));
-        vm.prank(validator);
-        controller.setAuthorization(true);
-        assertTrue(controller.standingAuthorizations(validator));
-
-        controller.setAuthorization(true);
-        vm.prank(validator);
-        controller.setAuthorization(false);
-        assertFalse(controller.standingAuthorizations(validator));
-        assertTrue(controller.standingAuthorizations(address(this)));
     }
 
     function testConsensusAddressGrantsAreIndependentAcrossRotation() public {
@@ -139,6 +126,7 @@ contract QuietModeTest is Test {
 
         vm.prank(previous);
         controller.setAuthorization(true);
+        assertTrue(controller.standingAuthorizations(previous));
         assertFalse(controller.standingAuthorizations(next));
         vm.prank(next);
         controller.setAuthorization(true);
@@ -149,7 +137,7 @@ contract QuietModeTest is Test {
     }
 
     function testOnlyGovHubCanAppointCouncilContract() public {
-        vm.expectRevert(QuietModeController.NotGovHub.selector);
+        vm.expectRevert(abi.encodeWithSelector(SystemV2.OnlySystemContract.selector, GOV_HUB));
         controller.updateParam("quietModeCouncil", abi.encode(REPLACEMENT));
 
         vm.startPrank(GOV_HUB);
@@ -291,7 +279,7 @@ contract QuietModeTest is Test {
 
     function testActivationRequiresSystemCallerAndUnexpiredApproval() public {
         bytes memory signatures = _approval(1, ACTIVATE, 0, START, DEADLINE);
-        vm.expectRevert(QuietModeController.NotSystemCaller.selector);
+        vm.expectRevert(abi.encodeWithSelector(SystemV2.OnlySystemContract.selector, SYSTEM));
         controller.activate(1, 1, START, DEADLINE, signatures);
 
         vm.warp(DEADLINE);
@@ -333,7 +321,7 @@ contract QuietModeTest is Test {
         vm.warp(expiry - WINDOW);
         bytes memory valid = _approval(1, RENEW, expiry, expiry - WINDOW, expiry);
         bytes memory wrongOperation = _approval(1, ACTIVATE, 0, expiry - WINDOW, expiry);
-        vm.expectRevert(QuietModeController.NotSystemCaller.selector);
+        vm.expectRevert(abi.encodeWithSelector(SystemV2.OnlySystemContract.selector, SYSTEM));
         controller.renew(1, 1, expiry, expiry - WINDOW, expiry, valid);
         vm.startPrank(SYSTEM);
         vm.expectRevert(QuietModeController.InvalidApproval.selector);
@@ -374,6 +362,7 @@ contract QuietModeTest is Test {
             expiry += 2 hours;
             assertEq(controller.expiry(), expiry);
             assertEq(controller.renewalCount(), i);
+            assertEq(uint256(vm.load(address(controller), bytes32(uint256(5)))), i);
         }
         vm.warp(expiry - 30 minutes);
         bytes memory fourth = _approval(1, RENEW, expiry, expiry - WINDOW, expiry);

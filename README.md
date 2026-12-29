@@ -69,6 +69,7 @@ configuration after appointment and require governance review of any intended ch
 
 Rehearse off-chain activation and renewal with the intended owners before appointment.
 Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(safe), controller)`.
+Use the 32-byte ABI encoding. The controller rejects the packed 20-byte format used for Protector addresses.
 GovHub catches failed updates. Verify the controller's `CouncilAppointed` event, `council()` and
 `appointmentID()`. Recheck the configuration after each change and monitor owner, threshold, handler,
 module and guard events on the Safe.

@@ -312,6 +312,25 @@
   },
   {
     "type": "event",
+    "name": "ParamChange",
+    "inputs": [
+      {
+        "name": "key",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "value",
+        "type": "bytes",
+        "indexed": false,
+        "internalType": "bytes"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "QuietModeActivated",
     "inputs": [
       {
@@ -393,17 +412,44 @@
   },
   {
     "type": "error",
+    "name": "InvalidValue",
+    "inputs": [
+      {
+        "name": "key",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "value",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "NotCouncil",
     "inputs": []
   },
   {
     "type": "error",
-    "name": "NotGovHub",
+    "name": "OnlyCoinbase",
     "inputs": []
   },
   {
     "type": "error",
-    "name": "NotSystemCaller",
+    "name": "OnlySystemContract",
+    "inputs": [
+      {
+        "name": "systemContract",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "OnlyZeroGasPrice",
     "inputs": []
   },
   {
@@ -415,5 +461,21 @@
     "type": "error",
     "name": "ReserveTooLow",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "UnknownParam",
+    "inputs": [
+      {
+        "name": "key",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "value",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ]
   }
 ]
