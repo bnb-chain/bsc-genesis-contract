@@ -62,39 +62,41 @@ Any remainder stays in the reserve and can be topped up for a later activation.
 
 ### Appoint and monitor the Guardian Council
 
-Governance appoints a dedicated Safe, separate from the Protector wallets. The Safe enforces its
-current signing policy. The controller stores only its address. Verify the five owners and the
-three-signature threshold against the governance proposal before appointment. Monitor the same
-configuration after appointment and require governance review of any intended change.
+Governance selects the Council address and is responsible for the intended 3-of-5 Safe policy.
+The controller accepts an EOA or an ERC-1271 wallet. An appointed EOA can approve with a single key.
+For BSC, use a dedicated Safe separate from the Protector. Verify its five owners and threshold
+of three, monitor configuration changes and rehearse off-chain activation and renewal.
 
-Rehearse off-chain activation and renewal with the intended owners before appointment.
-Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(safe), controller)`.
+Through the timelock, call `GovHub.updateParam("quietModeCouncil", abi.encode(signer), controller)`.
 Use the 32-byte ABI encoding. The controller rejects the packed 20-byte format used for Protector addresses.
 GovHub catches failed updates. Verify the controller's `CouncilAppointed` event, `council()` and
-`appointmentID()`. Recheck the configuration after each change and monitor owner, threshold, handler,
+`approvalEpoch()`. Recheck the configuration after each change and monitor owner, threshold, handler,
 module and guard events on the Safe.
 
 ### Approve and invalidate requests
 
-Read `approvalDigest` from the controller for the exact action and current `appointmentID`.
-Use the `QuietModeController` EIP-712 domain, version `2`, chain ID and controller address.
-The signed execution interval `[validAfter, deadline)` lasts at most 30 minutes. Choose a window
-near the incident. The interval bounds execution time and cannot establish when a signature was
-created. A renewal must execute in the last 30 minutes before the current session expires.
+Read `approvalDigest` from the controller for the exact action and current `approvalEpoch`.
+Use the `QuietModeController` EIP-712 domain, version `1`, chain ID and controller address.
+Set a short `deadline` in Unix seconds. The controller checks `block.timestamp < deadline`
+and imposes no maximum approval lifetime.
+Each renewal must execute in the final 30 minutes before expiry and have a fresh approval
+bound to that expiry. Each adds two hours, up to three renewals and eight hours in total.
 
-For the v1.4.1 compatibility handler, sign the Safe message hash returned by calling
-`getMessageHash(abi.encode(digest))` on the Safe. Collect signatures off-chain in Safe format
-and verify `isValidSignature(digest, signatures)` on the Safe returns `0x1626ba7e`.
+An EOA signs the EIP-712 digest directly without a `personal_sign` prefix. Use a 65-byte
+low-s signature in `r || s || v` order with `v` equal to 27 or 28. Verify that the recovered
+address matches `council()`. For Safe v1.4.1 with the compatibility handler,
+sign the Safe message hash returned by `getMessageHash(abi.encode(digest))`. Collect signatures
+off-chain in Safe format and verify that `isValidSignature(digest, signatures)` returns `0x1626ba7e`.
+
 A producer includes the request in a Parlia system transaction. Test the entire request within
 its 1,000,000 gas budget and 1 to 4,096 signature bytes. Ordinary transactions are paused during
 a session, so renewals must work without new on-chain approvals or configuration changes.
 
-To revoke outstanding approvals, the appointed Safe can execute `invalidateApprovals()` as an
-ordinary transaction while ordinary transactions are permitted. Check `ApprovalsInvalidated`
-and the new `appointmentID()` after inclusion. Governance reappointment also increments this ID.
-Both invalidate earlier IDs without changing validator grants or ending a session. A local queue
-clear, Safe nonce increase or temporary threshold change cannot permanently revoke a signature.
-An already included action stays in effect.
+The current Council can call `invalidateApprovals()` by ordinary transaction while ordinary
+transactions are allowed. Confirm the `ApprovalsInvalidated` event and new `approvalEpoch()`.
+Each appointment, even of the same signer, also advances the epoch. Both actions invalidate
+outstanding approvals without changing validator grants or an active session. Clearing a
+producer's queue or increasing the Safe nonce does not revoke an approval.
 
 ### Build and test
 

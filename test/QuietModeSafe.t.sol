@@ -96,7 +96,7 @@ contract QuietModeSafeTest is Test {
     }
 
     function _activationDigest() private view returns (bytes32) {
-        return controller.approvalDigest(controller.appointmentID(), 1, 1, 0, START, DEADLINE);
+        return controller.approvalDigest(controller.approvalEpoch(), 1, 1, 0, DEADLINE);
     }
 
     function _reject(
@@ -104,7 +104,7 @@ contract QuietModeSafeTest is Test {
     ) private {
         vm.prank(SYSTEM);
         vm.expectRevert(QuietModeController.InvalidApproval.selector);
-        controller.activate{ gas: 1_000_000 }(1, 1, START, DEADLINE, signatures);
+        controller.activate{ gas: 1_000_000 }(1, 1, DEADLINE, signatures);
         assertEq(address(controller).balance, 100_000 ether);
         assertEq(controller.sessionID(), 0);
     }
@@ -115,17 +115,16 @@ contract QuietModeSafeTest is Test {
         _reject(_sign(digest, 3));
         bytes memory signatures = _approve(digest, 3);
         vm.prank(SYSTEM);
-        controller.activate{ gas: 1_000_000 }(1, 1, START, DEADLINE, signatures);
+        controller.activate{ gas: 1_000_000 }(1, 1, DEADLINE, signatures);
         assertEq(address(controller).balance, 0);
 
         for (uint256 i; i < 3; ++i) {
             uint256 expiry = controller.expiry();
-            uint256 from = expiry - 30 minutes;
-            vm.warp(from);
-            digest = controller.approvalDigest(1, 1, 2, expiry, from, expiry);
+            vm.warp(expiry - 30 minutes);
+            digest = controller.approvalDigest(1, 1, 2, expiry, expiry);
             signatures = _approve(digest, 3);
             vm.prank(SYSTEM);
-            controller.renew{ gas: 1_000_000 }(1, 1, expiry, from, expiry, signatures);
+            controller.renew{ gas: 1_000_000 }(1, 1, expiry, expiry, signatures);
         }
         assertEq(controller.expiry(), START + 8 hours);
         assertEq(safe.nonce(), 0);
@@ -137,7 +136,7 @@ contract QuietModeSafeTest is Test {
         _reject(_approve(digest, 3));
         bytes memory signatures = _approve(digest, 4);
         vm.prank(SYSTEM);
-        controller.activate{ gas: 1_000_000 }(1, 1, START, DEADLINE, signatures);
+        controller.activate{ gas: 1_000_000 }(1, 1, DEADLINE, signatures);
     }
 
     function testThresholdChangesAloneDoNotRevokeAnApproval() public {
@@ -146,22 +145,20 @@ contract QuietModeSafeTest is Test {
         _reject(approval);
         _exec(address(safe), abi.encodeCall(ISafe.changeThreshold, (3)));
         vm.prank(SYSTEM);
-        controller.activate(1, 1, START, DEADLINE, approval);
+        controller.activate(1, 1, DEADLINE, approval);
     }
 
-    function testSignedInvalidationSurvivesThresholdChanges() public {
+    function testSafeInvalidatesOutstandingApproval() public {
         bytes memory stale = _approve(_activationDigest(), 3);
-        _exec(address(safe), abi.encodeCall(ISafe.changeThreshold, (4)));
         _exec(address(controller), abi.encodeCall(QuietModeController.invalidateApprovals, ()));
-        _exec(address(safe), abi.encodeCall(ISafe.changeThreshold, (3)));
         _reject(stale);
-        assertEq(controller.appointmentID(), 2);
+        assertEq(controller.approvalEpoch(), 2);
         vm.prank(SYSTEM);
         vm.expectRevert(QuietModeController.InvalidApproval.selector);
-        controller.activate(2, 1, START, DEADLINE, stale);
+        controller.activate(2, 1, DEADLINE, stale);
         bytes memory fresh = _approve(_activationDigest(), 3);
         vm.prank(SYSTEM);
-        controller.activate(2, 1, START, DEADLINE, fresh);
+        controller.activate(2, 1, DEADLINE, fresh);
     }
 
     function testCurrentOwnerSetEnforcedBySafe() public {

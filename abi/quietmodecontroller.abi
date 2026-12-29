@@ -8,17 +8,12 @@
     "name": "activate",
     "inputs": [
       {
-        "name": "appointment",
+        "name": "epoch",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
         "name": "session",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "validAfter",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -51,23 +46,10 @@
   },
   {
     "type": "function",
-    "name": "appointmentID",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "approvalDigest",
     "inputs": [
       {
-        "name": "appointment",
+        "name": "epoch",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -87,11 +69,6 @@
         "internalType": "uint256"
       },
       {
-        "name": "validAfter",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
         "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
@@ -102,6 +79,19 @@
         "name": "",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "approvalEpoch",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -144,7 +134,7 @@
     "name": "renew",
     "inputs": [
       {
-        "name": "appointment",
+        "name": "epoch",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -155,11 +145,6 @@
       },
       {
         "name": "previousExpiry",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "validAfter",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -258,7 +243,7 @@
     "name": "ApprovalsInvalidated",
     "inputs": [
       {
-        "name": "appointment",
+        "name": "epoch",
         "type": "uint256",
         "indexed": true,
         "internalType": "uint256"
@@ -296,7 +281,7 @@
     "name": "CouncilAppointed",
     "inputs": [
       {
-        "name": "appointment",
+        "name": "epoch",
         "type": "uint256",
         "indexed": true,
         "internalType": "uint256"
@@ -387,11 +372,6 @@
   },
   {
     "type": "error",
-    "name": "ApprovalNotYetValid",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "InvalidActivation",
     "inputs": []
   },
@@ -450,11 +430,6 @@
   {
     "type": "error",
     "name": "OnlyZeroGasPrice",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "RenewalWindowNotOpen",
     "inputs": []
   },
   {
