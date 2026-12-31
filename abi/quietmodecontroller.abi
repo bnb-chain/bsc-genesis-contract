@@ -16,11 +16,6 @@
         "name": "session",
         "type": "uint256",
         "internalType": "uint256"
-      },
-      {
-        "name": "signatures",
-        "type": "bytes",
-        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -35,40 +30,6 @@
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "approvalDigest",
-    "inputs": [
-      {
-        "name": "epoch",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "session",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "operation",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "previousExpiry",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes32",
-        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -137,11 +98,6 @@
         "name": "previousExpiry",
         "type": "uint256",
         "internalType": "uint256"
-      },
-      {
-        "name": "signatures",
-        "type": "bytes",
-        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -394,11 +350,6 @@
   {
     "type": "error",
     "name": "NotCouncil",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "NotDirectCall",
     "inputs": []
   },
   {
