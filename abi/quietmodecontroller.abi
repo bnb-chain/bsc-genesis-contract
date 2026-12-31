@@ -18,11 +18,6 @@
         "internalType": "uint256"
       },
       {
-        "name": "deadline",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
         "name": "signatures",
         "type": "bytes",
         "internalType": "bytes"
@@ -65,11 +60,6 @@
       },
       {
         "name": "previousExpiry",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -145,11 +135,6 @@
       },
       {
         "name": "previousExpiry",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "deadline",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -409,6 +394,11 @@
   {
     "type": "error",
     "name": "NotCouncil",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotDirectCall",
     "inputs": []
   },
   {
