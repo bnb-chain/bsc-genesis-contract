@@ -10,3 +10,4 @@ forge flatten contracts/GovToken.sol -o contracts/flattened/GovToken.sol
 forge flatten contracts/BSCTimelock.sol -o contracts/flattened/BSCTimelock.sol
 forge flatten contracts/TokenRecoverPortal.sol -o contracts/flattened/TokenRecoverPortal.sol
 forge flatten contracts/PaymentLane.sol -o contracts/flattened/PaymentLane.sol
+forge flatten contracts/QuietModeController.sol -o contracts/flattened/QuietModeController.sol
